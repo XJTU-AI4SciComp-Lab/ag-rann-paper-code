@@ -2,7 +2,8 @@
 
 AG-RaNN is a residual-driven randomized neural-network framework. Hidden-layer
 parameters remain fixed after construction, while output coefficients are
-computed from a linear least-squares system.
+computed by linear least squares for linear residuals or at each linearized
+Picard or Newton step for the nonlinear PDEs studied here.
 
 ## Frequency-based initialization
 
@@ -30,7 +31,8 @@ the resulting subdomains.
 
 ## PDE benchmarks
 
-- Example 1: five Poisson cases (1-D, 2-D, 3-D, oscillatory and sharp targets);
-- Example 2: discontinuous advection-reaction;
-- Example 3: four Burgers cases;
-- Example 4: Allen-Cahn with 100 random seeds and ensemble averaging.
+1. Poisson in one to three dimensions, including two peaks and a narrow ridge.
+2. Polyharmonic equations of orders 2, 4, 8, 12 and 16.
+3. Advection–reaction with nine discontinuities.
+4. Burgers equations with smooth, rarefaction and shock solutions.
+5. Allen–Cahn with 100 seeds and pointwise ensemble averaging.

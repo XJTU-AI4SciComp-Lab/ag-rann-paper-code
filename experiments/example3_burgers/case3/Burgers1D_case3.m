@@ -1,20 +1,26 @@
-function Burgers1D_case3 
+function errors = Burgers1D_case3(makeFigure)
+%BURGERS1D_CASE3 Example 4, Case 3. Return errors before and after growth.
+if nargin < 1, makeFigure = true; end
+oldrng = rng;
+restoreRng = onCleanup(@()rng(oldrng)); %#ok<NASGU>
+oldwarnings = warning;
+restoreWarnings = onCleanup(@()warning(oldwarnings)); %#ok<NASGU>
+warning('off','MATLAB:rankDeficientMatrix');
+warning('off','MATLAB:nearlySingularMatrix');
 
-if nargin < 1
-    num_inter = 200; 
-    num_bound = 200;
-    num_neuron = 1000;
-    r_neuron = [3 15];
-    dimension = 2;
-    penalty_bound_init = 5;
-    num_neuron_add = 1000;
-    lambda = 0;
-    scale1 = 1;
-    scale2 = 1;
-    grad_random = 10;
-    max_it = [10, 0, 0, 5];
-    solu = @(x)agrann.problems.burgers_fan_solution(x); % case 1
-end    
+num_inter = 200;
+num_bound = 200;
+num_neuron = 1000;
+r_neuron = [3 15];
+dimension = 2;
+penalty_bound_init = 5;
+num_neuron_add = 1000;
+lambda = 0;
+scale1 = 1;
+scale2 = 1;
+grad_random = 10;
+max_it = [10, 0, 0, 5];
+solu = @(x)agrann.problems.burgers_fan_solution(x);
 
 rng(1)
 
@@ -28,13 +34,7 @@ right = 1;
 bottom = -1;
 top = 2;
 
-close all
-format long e
-warning off
-
-tic
-
-ni = num_inter; 
+ni = num_inter;
 nb = num_bound;
 m = num_neuron;
 m_add = num_neuron_add;
@@ -95,8 +95,8 @@ for i = 1 : max_it(1)
     err_point = V_err1 * Ur - U_err;
     err_L2_rel = sqrt(err_wt' * err_point .^ 2 / (err_wt' * U_err .^ 2));
     err_Linf_rel = max(abs(err_point)) / max(abs(U_err));
-    
-    fprintf('L2_relative_error = %e, ', err_L2_rel);    
+
+    fprintf('L2_relative_error = %e, ', err_L2_rel);
     fprintf('Linf_relative_error = %e\n', err_Linf_rel);
     it_err(num_it_err) = err_L2_rel;
     num_it_err = num_it_err + 1;
@@ -109,40 +109,43 @@ for i = 1 : max_it(2)
 
     A = [Ai; eta0 * Ab];
     F = [Fi; eta0 * Fb];
-    
+
     if lambda ~= 0
         F = A.' * F;
         A = A.' * A + lambda * eye(size(A, 2));
     end
 
     Ur = agrann.solve_output_layer(A, F, GPU, QR);
-    
+
     err_point = V_err1 * Ur - U_err;
     err_L2_rel = sqrt(err_wt' * err_point .^ 2 / (err_wt' * U_err .^ 2));
     err_Linf_rel = max(abs(err_point)) / max(abs(U_err));
-    
-    fprintf('L2_relative_error = %e, ', err_L2_rel);    
+
+    fprintf('L2_relative_error = %e, ', err_L2_rel);
     fprintf('Linf_relative_error = %e\n', err_Linf_rel);
     it_err(num_it_err) = err_L2_rel;
     num_it_err = num_it_err + 1;
 end
 
-[X, Y] = meshgrid(linspace(left, right, 500), linspace(bottom, top, 500));
+errors = [err_L2_rel NaN];
+if makeFigure
+    [X, Y] = meshgrid(linspace(left, right, 500), linspace(bottom, top, 500));
 
-gcf = figure('Units', 'centimeter', 'Position', [5 5 30 15]);
-set(gcf, 'renderer', 'painters')
+    gcf = figure('Units', 'centimeter', 'Position', [5 5 30 15]);
+    set(gcf, 'renderer', 'painters')
 
-subplot(2, 3, 1)
-Draw2D(X, Y, solu([X(:) Y(:)]));
-V = atv1([X(:) Y(:)] * W + b) * Ur;
-title('exact solution')
+    subplot(2, 3, 1)
+    Draw2D(X, Y, solu([X(:) Y(:)]));
+    V = atv1([X(:) Y(:)] * W + b) * Ur;
+    title('exact solution')
 
-subplot(2, 3, 2)
-Draw2D(X, Y, V);
-title('numerical solution')
-subplot(2, 3, 3)
-Draw2D(X, Y, abs(V - solu([X(:) Y(:)])));
-title('absolute error')
+    subplot(2, 3, 2)
+    Draw2D(X, Y, V);
+    title('numerical solution')
+    subplot(2, 3, 3)
+    Draw2D(X, Y, abs(V - solu([X(:) Y(:)])));
+    title('absolute error')
+end
 
 I2 = find(Ur == 0);
 m2 = size(I2, 1);
@@ -159,13 +162,15 @@ I1(ismember(I1, I2)) = [];
 
 [~, I] = sort((W(1, :) .* diff1_atv1(pti * W + b) * Ur) .^ 2 + (W(2, :) .* diff1_atv1(pti * W + b) * Ur) .^ 2);
 I = I(end - m2 + 1:end);
-subplot(2, 3, 4)
-scatter(pti(I, 1), pti(I, 2), 20, 'red')
-set(gca,'FontSize',10,'FontWeight','bold','linewidth',1)
-axis square
-axis([0, 1, -1, 2])
-title('error-indicator points')
+if makeFigure
+    subplot(2, 3, 4)
+    scatter(pti(I, 1), pti(I, 2), 20, 'red')
+    set(gca,'FontSize',10,'FontWeight','bold','linewidth',1)
+    axis square
+    axis([0, 1, -1, 2])
+    title('error-indicator points')
 
+end
 
 if grad_random == 0
     grad = scale1 * [repmat(W(1, :), m2, 1) .* diff1_atv1(pti(I, :) * W + b) * Ur ...
@@ -221,7 +226,7 @@ for i = 1 : max_it(3)
     err_L2_rel = sqrt(err_wt' * err_point .^ 2 / (err_wt' * U_err .^ 2));
     err_Linf_rel = max(abs(err_point)) / max(abs(U_err));
 
-    fprintf('L2_relative_error = %e, ', err_L2_rel);    
+    fprintf('L2_relative_error = %e, ', err_L2_rel);
     fprintf('Linf_relative_error = %e\n', err_Linf_rel);
     it_err(num_it_err) = err_L2_rel;
     num_it_err = num_it_err + 1;
@@ -247,15 +252,25 @@ for i = 1 : max_it(4)
     err_point = V_err1(:, I1) * Ur_new(I1) + V_err0_1 .* V_err0_2 .* V_err2 * Ur_new(I2) - U_err;
     err_L2_rel = sqrt(err_wt' * err_point .^ 2 / (err_wt' * U_err .^ 2));
     err_Linf_rel = max(abs(err_point)) / max(abs(U_err));
-    
-    fprintf('L2_relative_error = %e, ', err_L2_rel);    
+
+    fprintf('L2_relative_error = %e, ', err_L2_rel);
     fprintf('Linf_relative_error = %e\n', err_Linf_rel);
     it_err(num_it_err) = err_L2_rel;
     num_it_err = num_it_err + 1;
 end
 
-V = atv1([X(:) Y(:)] * W(:, I1) + b(:, I1)) * Ur_new(I1) + ...
-    atv0(grad(1, :) .* (X(:) - pti(I, 1)')) .* atv0(grad(2, :) .* (Y(:) - pti(I, 2)')) .* atv2(atv1([X(:) Y(:)]  * W + b) * Ur * G - V .* G) * Ur_new(I2);
+errors(2) = err_L2_rel;
+if ~makeFigure, return; end
+% Bound peak memory when plotting the localized second-layer features.
+centers = V;
+V = zeros(numel(X),1);
+for start = 1:4096:numel(X)
+    k = (start:min(start+4095,numel(X)))';
+    B = atv1([X(k),Y(k)]*W+b);
+    V(k) = B(:,I1)*Ur_new(I1) + ...
+        atv0(grad(1,:).*(X(k)-pti(I,1)')).*atv0(grad(2,:).*(Y(k)-pti(I,2)')).* ...
+        atv2(B*Ur*G-centers.*G)*Ur_new(I2);
+end
 
 subplot(2, 3, 5)
 Draw2D(X, Y, V);
@@ -265,7 +280,4 @@ Draw2D(X, Y, abs(V - solu([X(:) Y(:)])));
 title('absolute error')
 
 print(agrann.figure_file('ex3_case3.eps'), '-depsc2')
-
-toc
-
 end

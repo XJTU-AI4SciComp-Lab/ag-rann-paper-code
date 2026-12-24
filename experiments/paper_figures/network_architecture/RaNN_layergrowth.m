@@ -82,8 +82,8 @@ text(2, 3.2, '$W^{(0)}$', Interpreter = 'latex', Color = [0 0 0], FontSize = 15,
 text(4.33, 5.4, '$b^{(0)}$', Interpreter = 'latex', Color = [0 0 0], FontSize = 15, FontWeight='bold')
 text(7.5, 3.5, '$W^{(1)}$', Interpreter = 'latex', Color = bb, FontSize = 15, FontWeight='bold')
 text(10.1, 1.95, '$b^{(1)}$', Interpreter = 'latex', Color = bb, FontSize = 15, FontWeight='bold')
-text(18, 3.4, '$w^{(0)}$', Interpreter = 'latex', Color = rr, FontSize = 15, FontWeight='bold')
-text(18, -1.4, '$w^{(1)}$', Interpreter = 'latex', Color = gg, FontSize = 15, FontWeight='bold')
+text(18, 3.4, '\boldmath$\alpha_1$', Interpreter = 'latex', Color = rr, FontSize = 15)
+text(18, -1.4, '\boldmath$\alpha_2$', Interpreter = 'latex', Color = gg, FontSize = 15)
 text(8.6, -2.34, '$h_1$', Interpreter = 'latex', Color = pp, FontSize = 15, FontWeight='bold')
 text(8.6, -3.22, '$h_2$', Interpreter = 'latex', Color = pp, FontSize = 15, FontWeight='bold')
 text(8.6, -4.1, '$h_3$', Interpreter = 'latex', Color = pp, FontSize = 15, FontWeight='bold')
@@ -91,3 +91,4 @@ text(8.6, -4.1, '$h_3$', Interpreter = 'latex', Color = pp, FontSize = 15, FontW
 % hold off
 axis off
 axis equal
+print(agrann.figure_file('RaNN3.eps'), '-depsc2');

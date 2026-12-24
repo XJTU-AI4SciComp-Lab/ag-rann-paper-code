@@ -1,8 +1,6 @@
 # Figures
 
-- `reference/` contains the available EPS figures associated with the paper.
-- `generated/` receives newly reproduced figures through
-  `agrann.figure_file`.
-
-Reference-file sizes and SHA-256 hashes are recorded in
-`docs/reference_artifacts.csv`.
+The `reference` directory contains the source graphics used in the
+revised manuscript. The filenames of the original experiments are
+retained. Use the [figure map](../docs/reproduction.md) for the current
+numbering. Numerical figure drivers write to `generated/`.

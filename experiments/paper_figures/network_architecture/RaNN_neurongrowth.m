@@ -128,3 +128,4 @@ quiver(12, 2, 1, 0, 0, 'LineWidth', 2.5, 'Color', [0.8 0.2 0.2], 'MaxHeadSize', 
 
 text(4.6, 2.4, 'neuron growth', Color = 'k', FontSize = 10)
 text(11.7, 2.4, 'layer growth', Color = 'k', FontSize = 10)
+print(agrann.figure_file('RaNN2.eps'), '-depsc2');

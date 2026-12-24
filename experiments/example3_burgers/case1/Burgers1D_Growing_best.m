@@ -1,16 +1,18 @@
-function Burgers1D_Growing_best
+function res = Burgers1D_Growing_best(makeFigure)
+%BURGERS1D_GROWING_BEST Figure 17, manually tuned (8,25) baseline.
+if nargin < 1, makeFigure = true; end
+oldrng = rng;
+restoreRng = onCleanup(@()rng(oldrng)); %#ok<NASGU>
+oldwarnings = warning;
+restoreWarnings = onCleanup(@()warning(oldwarnings)); %#ok<NASGU>
 
-if nargin < 1
-    num_inter = 200; 
-    num_bound = 300;
-    num_neuron = 1000 * ones(1, 1);
-    r_neuron_range = 100;
-    r_init = [8, 25];
-    penalty_bound_init = 100;
-    pre_weight = 100;
-    E = 0.1 / pi;
-    max_it = [20, 0, 0, 0];
-end    
+num_inter = 200;
+num_bound = 300;
+num_neuron = 1000 * ones(1, 1);
+r_init = [8, 25];
+penalty_bound_init = 100;
+E = 0.1 / pi;
+max_it = [20, 0, 0, 0];
 
 rng(1);
 
@@ -27,13 +29,10 @@ right = 1;
 bottom = -1;
 top = 1;
 
-close all
-format long e
-warning off
+warning('off','MATLAB:rankDeficientMatrix');
+warning('off','MATLAB:nearlySingularMatrix');
 
-tic
-
-ni = num_inter; 
+ni = num_inter;
 nb = num_bound;
 m = num_neuron;
 eta0 = penalty_bound_init;
@@ -64,8 +63,8 @@ ptbi = [zeros(nb, 1) linspace(bottom, top, nb)'];
 
 T = 1 / Fs;
 [tx, ty] = ndgrid(left : T : right, bottom : T : top);
-L1 = length(left : T : right); 
-L2 = length(bottom : T : top); 
+L1 = length(left : T : right);
+L2 = length(bottom : T : top);
 [Fx, Fy] = ndgrid(Fs * (0 : (L1 / 2)) / L1, Fs * (0 : (L2 / 2)) / L2);
 
 r = r_init;
@@ -94,33 +93,17 @@ for j = 1 : max_it(1)
     F = [zeros((right - left) / (top - bottom) * ni ^ 2, 1); eta0 * Fb];
 
     Ur = agrann.solve_output_layer(A, F);
-    
+
     err_L2_rel =  sqrt(err_wt' * ((V_err1 * Ur - U_err) .^ 2)) / sqrt(err_wt' * (U_err .^ 2));
     err_Linf_rel = max(abs(V_err1 * Ur - U_err)) / max(abs(U_err));
-    
-    fprintf('L2_relative_error = %e, ', err_L2_rel);    
+
+    fprintf('L2_relative_error = %e, ', err_L2_rel);
     fprintf('Linf_relative_error = %e\n', err_Linf_rel);
 
 end
 
-for j = 1 : max_it(2)
-    Ai = V_diff1_atv1_1 + V_atv1 * Ur .* V_diff1_atv1_2 + V_atv1 .* (V_diff1_atv1_2 * Ur) - E * V_diff2_atv1_2;
-
-    Fi = (V_atv1 * Ur) .* (V_diff1_atv1_2 * Ur);
-
-    A = [Ai; eta0 * Ab];
-    F = [Fi; eta0 * Fb];
-
-    Ur = agrann.solve_output_layer(A, F);
-
-    err_point = V_err1 * Ur - U_err;
-    err_L2_rel =  sqrt(err_wt' * (err_point .^ 2)) / sqrt(err_wt' * (U_err .^ 2));
-    err_Linf_rel = max(abs(err_point)) / max(abs(U_err));
-    
-    fprintf('L2_relative_error = %e, ', err_L2_rel);    
-    fprintf('Linf_relative_error = %e\n', err_Linf_rel);
-
-end
+res = [r(:);err_L2_rel];
+if ~makeFigure, return; end
 
 X = reshape(atv1([tx(:) ty(:)] * W + b) * Ur, L1, L2);
 Y = fft2(X);
@@ -130,7 +113,7 @@ P = P(1 : (L1 + 1) / 2, 1 : (L2 + 1) / 2);
 t = tx(:);
 x = ty(:);
 u_real = zeros(L1 * L2, 1);
-for i = 1 : L1 * L2
+for i = find(t>0)'
     H = @(y)G(y) + (x(i) - y) .^ 2 / 2 ./ t(i);
     u_real(i) = integral(@(y)(x(i) - y) ./ t(i) .* exp(-H(y) / 2 / E), -inf, inf) / integral(@(y)exp(-H(y) / 2 / E), -inf, inf);
 end
@@ -218,7 +201,7 @@ title("right-hand-side", FontSize=12)
 
 subplot(3, 3, 9)
 surf(Fx, Fy, abs(P_lhs), EdgeColor = "none")
-view(2); colorbar 
+view(2); colorbar
 set(gca,'FontSize',10,'FontWeight','bold','linewidth',1)
 axis equal
 axis([0 20 0 20])
@@ -226,6 +209,5 @@ title("residual", FontSize=12)
 
 print(agrann.figure_file('ex3_case1_best.eps'), '-depsc2')
 
-toc
 
 end

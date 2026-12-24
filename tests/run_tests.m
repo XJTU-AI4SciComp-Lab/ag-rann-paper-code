@@ -10,6 +10,8 @@ startup();
 test_core_functions();
 test_problem_definitions();
 test_reference_output();
+test_paper_results();
+test_paper_examples();
 run(fullfile(project_root, "examples", "minimal_poisson_1d", "run.m"));
 
 fprintf("All fast tests passed.\n");

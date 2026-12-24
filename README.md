@@ -3,30 +3,33 @@
 Official MATLAB implementation for the paper *Adaptive-Growth Randomized
 Neural Networks: Algorithms, Theory, and PDE Applications*.
 
-The repository provides reusable numerical components, runnable examples, and
-scripts for reproducing the main figures and tables in the paper.
+The [reproduction guide](docs/reproduction.md) maps all 19 tables and 24
+figures of the revised manuscript to the MATLAB drivers, reference data
+and external comparisons. The new numerical Example 2 shifts the numbering
+of advection–reaction, Burgers and Allen–Cahn to Examples 3, 4 and 5.
 
 ## Paper Information
 
 - **Title:** Adaptive-Growth Randomized Neural Networks: Algorithms, Theory, and PDE Applications
 - **Authors:** Haoning Dang, Fei Wang, Song Jiang
-- **DOI / arXiv:** arXiv:2408.17225v3
+- **Earlier preprint:** arXiv:2408.17225v3
 - **Corresponding author:** Fei Wang, `feiwang.xjtu@xjtu.edu.cn`
 - **Code maintainer:** Haoning Dang, `haoningdang.xjtu@stu.xjtu.edu.cn`
 
 ## Method Summary
 
-AG-RaNN fixes the hidden-layer parameters and computes the output coefficients
-by solving a linear least-squares problem. The method improves randomized
-features without nonlinear training through four residual-driven mechanisms:
+AG-RaNN constructs the hidden parameters without gradient-based training.
+Linear residuals lead to a linear least-squares problem. The nonlinear PDE
+examples solve a linear least-squares problem at each Picard or Newton step.
+The four components are
 
 1. frequency-based parameter initialization;
 2. neuron growth;
 3. layer growth with localized basis functions;
 4. domain splitting for discontinuous or piecewise-smooth solutions.
 
-The numerical experiments cover Poisson, advection-reaction, Burgers, and
-Allen-Cahn equations.
+The numerical experiments cover Poisson, polyharmonic, advection–reaction,
+Burgers and Allen–Cahn equations.
 
 For computational efficiency, the growth procedures for different examples are
 implemented as experiment-specific MATLAB drivers instead of a single generic
@@ -59,7 +62,7 @@ growth logic.
 - Symbolic Math Toolbox;
 - Statistics and Machine Learning Toolbox;
 - Parallel Computing Toolbox and a CUDA-capable GPU are optional;
-- the Table 4 finite-element comparison additionally requires iFEM.
+- the Table 5 finite-element comparison additionally requires iFEM.
 
 The supplied experiments use CPU linear solves by default.
 
@@ -91,31 +94,29 @@ The result is saved to `results/minimal_poisson_1d/metrics.csv`.
 
 ## Reproduce Results
 
-Run a single experiment through the project dispatcher:
+To compare archived results against the revised tables without a full sweep:
 
 ```matlab
 startup
-run_experiment("example1_case2_figure")
-run_experiment("example2_domain_split")
-run_experiment("example3_case4_all")
+addpath('tests')
+test_paper_results
 ```
 
-Paper-numbered reproduction scripts are also available:
+To run individual computations and verify their outputs:
 
 ```matlab
-reproduce_figure_05_07
-reproduce_figure_15
-reproduce_figure_18_21
-reproduce_table_03
+startup
+addpath('tests')
+reproduce_table(4)
+reproduce_table(17)
+test_paper_results('generated',[4 17])
 ```
 
-`run_all` reproduces all numerical figures, including the 100-seed Allen-Cahn
-ensemble, and may take several hours. See
-[docs/reproduction.md](docs/reproduction.md) for the complete mapping between
-paper results and MATLAB entry points.
-
-Generated EPS files are written to `figures/generated/`. Generated MAT files
-are written to experiment-specific directories under `results/`.
+Use the [reproduction guide](docs/reproduction.md) for the complete
+figure and table map, memory requirements and seed ranges. For example,
+`run_experiment('example3_domain_split')` computes the segmented
+advection–reaction errors and produces Figure 16. `run_all` runs
+numerical Figures 5–24. The largest sweeps can take many hours.
 
 ## Tests
 
@@ -134,11 +135,11 @@ run, and the minimal example. Validation details are available in
 ## Data
 
 `data/allen_cahn/AC_cosine.mat` contains the Allen-Cahn reference solution.
-The 100-seed ensemble output is generated locally and is not tracked because of
-its size:
+The mean solution and per-seed errors are supplied in a compact archive.
+Regenerate all 100 solutions with
 
 ```matlab
-run_experiment("example4_ensemble", 100)
+run_experiment("example5_ensemble", 100)
 ```
 
 See [data/README.md](data/README.md) for details. The iFEM comparison drivers

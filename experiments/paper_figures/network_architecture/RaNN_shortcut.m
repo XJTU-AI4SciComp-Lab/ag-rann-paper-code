@@ -93,3 +93,4 @@ text(14, 0.3, '$W^{(3,4)}$', Interpreter = 'latex', Color = gg, FontSize = 15, F
 % hold off
 axis off
 axis equal
+print(agrann.figure_file('RaNN1.eps'), '-depsc2');

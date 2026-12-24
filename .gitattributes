@@ -1,0 +1,5 @@
+*.eps binary
+*.pdf binary
+*.mat binary
+*.png binary
+*.csv text eol=lf

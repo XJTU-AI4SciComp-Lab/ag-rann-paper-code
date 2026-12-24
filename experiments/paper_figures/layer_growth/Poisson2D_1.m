@@ -100,9 +100,7 @@ V = (V_atv1(I, :) * Ur)';
 
 grad = scale2 * grad;
 
-% GrowingBasis(grad, X, Y, pti, I, W, b, Ur, V, G, atv0, atv1, atv2);
-% GrowingBasis1(grad, X, Y, pti, I, W, b, Ur, V, G, atv0, atv1, atv2);
-GrowingBasis2(grad, X, Y, pti, I, W, b, Ur, V, G, atv0, atv1, atv2);
+GrowingBasis(grad, X, Y, pti, I, W, b, Ur, V, G, atv0, atv1, atv2);
 
 toc
 

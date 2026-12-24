@@ -1,140 +1,132 @@
-function AdvectionReaction_2net
-
-if nargin < 1
-    num_inter = 100; 
-    num_bound = 200;
-    num_neuron = 1000;
-    r_neuron = [20, 1];
-    dimension = 2;
-    penalty_bound_init = 1;
-end    
-
+function summary = AdvectionReaction_2net(makeFigure)
+%ADVECTIONREACTION_2NET Example 3. Train once, then refit both subnetworks
+% for each threshold, including the 0.5 comparison. Only the midpoint fit
+% is plotted. Set makeFigure to false for a numerical run without plotting.
+if nargin < 1, makeFigure = true; end
+state = rng;
+restoreRng = onCleanup(@()rng(state)); %#ok<NASGU>
+warnings = warning;
+restoreWarnings = onCleanup(@()warning(warnings)); %#ok<NASGU>
+warning('off','MATLAB:rankDeficientMatrix');
+exact = @agrann.problems.advection_reaction_step_solution;
+rhs = @agrann.problems.advection_reaction_step_forcing;
 rng(1)
+m=1000;
+atv1=@(x) exp(-x .^ 2 ./ 2);
+diff1_atv1=@(x) -x .* exp(-x .^ 2 / 2);
+W=[unifrnd(-20,20,1,m); unifrnd(-1,1,1,m)];
+b=[unifrnd(0,1,1,m); unifrnd(0,1,1,m)];
+b=-sum(b.*W,1);
+s=linspace(1e-10,1-1e-10,100);
+[xx,yy]=meshgrid(s,s);
+pti=[xx(:),yy(:)];
+ptb=[linspace(0,1,200)',zeros(200,1)];
+Ai=W(2,:).*diff1_atv1(pti * W + b)+atv1(pti * W + b);
+Ab=atv1(ptb * W + b);
+coef0=agrann.solve_output_layer([Ai;Ab],[rhs(pti);exact(ptb)],0,1);
+pi0=atv1(pti * W + b)*coef0;
+pb0=atv1(ptb * W + b)*coef0;
 
-solu = @(x)agrann.problems.advection_reaction_step_solution(x);
-rhs = @(x)agrann.problems.advection_reaction_step_forcing(x);
-
-GPU = 0;
-QR = 1;
-
-left = 0;
-right = 1;
-bottom = 0;
-top = 1;
-
-close all
-format long e
-warning off
-
-tic
-
-ni = num_inter; 
-nb = num_bound;
-m = num_neuron;
-r = r_neuron;
-eta0 = penalty_bound_init;
-
-% atv1 = @(x)tanh(x);
-% diff1_atv1 = @(x) 1 - tanh(x) .^ 2;
-
-atv1 = @(x) exp(-x .^ 2 ./ 2);
-diff1_atv1 = @(x) -x .* exp(-x .^ 2 / 2);
-
-W = [unifrnd(-r(1), r(1), 1, m); unifrnd(-r(2), r(2), 1, m)];
-b = [unifrnd(left, right, 1, m); unifrnd(bottom, top, 1, m)];
-b = - sum(b .* W, 1);
-
-eps = 1e-10;
-ptt1 = linspace(left + eps, right - eps, (right - left) / (top - bottom) * ni);
-ptt2 = linspace(bottom + eps, top - eps, ni);
-[pttx, ptty] = meshgrid(ptt1, ptt2);
-pti = [pttx(:) ptty(:)];
-ptt1 = linspace(left, right, nb)';
-ptb = [ptt1 bottom*ones(nb, 1)];
-
-plt_n = 500;
-ptt1 = linspace(left, right, plt_n);
-ptt2 = linspace(bottom, top, plt_n);
-[pttx, ptty] = meshgrid(ptt1, ptt2);
-plt_pt = [pttx(:) ptty(:)];
-
-[err_pt, err_wt] = agrann.gauss_legendre_2d(100, left, right, left, right);
-
-U_plt = solu(plt_pt);
-V_plt = atv1(plt_pt * W + b);
-
-U_err = solu(err_pt);
-V_err = atv1(err_pt * W + b);
-
-Ai = W(2, :) .* diff1_atv1(pti * W + b) + atv1(pti * W + b);
-Fi = rhs(pti);
-
-Ab = atv1(ptb * W + b);
-Fb = solu(ptb);
-
-A = [Ai; eta0 * Ab];
-F = [Fi; eta0 * Fb];
-
-Ur = agrann.solve_output_layer(A, F, GPU, QR);
-
-err_L2_rel = sqrt(err_wt' * (V_err * Ur - U_err) .^ 2 / (err_wt' * U_err .^ 2));
-fprintf('L2_relative_error = %e\n', err_L2_rel);    
-
-gcf = figure('Units', 'centimeter', 'Position', [5 5 36 10]);
-set(gcf, 'renderer', 'painters')
-subplot(1, 3, 1)
-Draw2D_single(pttx, ptty, solu([pttx(:) ptty(:)]));
-
-V = atv1([pttx(:) ptty(:)] * W + b) * Ur;
-subplot(1, 3, 2)
-Draw2D_single(pttx, ptty, V);
-% print('ex2_case2_first.eps', '-depsc2')
-
-mid = atv1(pti * W + b) * Ur;
-mid = (max(mid) + min(mid)) / 2;
-
-Ii1 = atv1(pti * W + b) * Ur < mid;
-Ii2 = atv1(pti * W + b) * Ur > mid;
-Ib1 = atv1(ptb * W + b) * Ur < mid;
-Ib2 = atv1(ptb * W + b) * Ur > mid;
-Ie1 = atv1(err_pt * W + b) * Ur < mid;
-Ie2 = atv1(err_pt * W + b) * Ur > mid;
-Ip1 = atv1(plt_pt * W + b) * Ur < mid;
-Ip2 = atv1(plt_pt * W + b) * Ur > mid;
-
-subfunc(W, b, pti, ptb, m, atv1, diff1_atv1, solu, rhs, eta0, U_plt, V_plt, U_err, V_err, pttx, ptty, err_wt, Ii1, Ii2, Ib1, Ib2, Ie1, Ie2, Ip1, Ip2)
-print(agrann.figure_file('ex2_case2_unknown.eps'), '-depsc2')
-
-toc
-
+thresholds = [(min(pi0)+max(pi0))/2; 0.5];
+coefficients = zeros(2*m, numel(thresholds));
+for k = 1:numel(thresholds)
+    lowI = pi0 < thresholds(k);
+    highI = ~lowI;
+    lowB = pb0 < thresholds(k);
+    highB = ~lowB;
+    A = [blkdiag(Ai(lowI,:),Ai(highI,:)); blkdiag(Ab(lowB,:),Ab(highB,:))];
+    F = [rhs(pti(lowI,:)); rhs(pti(highI,:)); exact(ptb(lowB,:)); exact(ptb(highB,:))];
+    coefficients(:,k) = agrann.solve_output_layer(A,F);
+end
+clear A Ai Ab
+summary = segmentedErrors(W,b,coef0,coefficients,thresholds);
+disp(summary);
+writetable(summary,agrann.result_file('advection_reaction','segmented.csv'));
+if makeFigure
+    grid = linspace(0,1,500);
+    [X,Y] = meshgrid(grid);
+    points = [X(:),Y(:)];
+    values = evaluate(points(:,1),points(:,2),W,b,[coef0,reshape(coefficients(:,1),m,2)]);
+    split = values(:,2);
+    high = values(:,1) >= thresholds(1);
+    split(high) = values(high,3);
+    fig = figure('Units','centimeter','Position',[5 5 36 10],'Renderer','painters');
+    subplot(1,3,1)
+    Draw2D_single(X,Y,exact(points));
+    subplot(1,3,2)
+    Draw2D_single(X,Y,values(:,1));
+    subplot(1,3,3)
+    Draw2D_single(X,Y,split);
+    print(fig,agrann.figure_file('ex2_case2_unknown.eps'),'-depsc2')
+end
 end
 
-function subfunc(W, b, pti, ptb, m, atv1, diff1_atv1, solu, rhs, eta0, U_plt, V_plt, U_err, V_err, pttx, ptty, err_wt, Ii1, Ii2, Ib1, Ib2, Ie1, Ie2, Ip1, Ip2)
+function summary = segmentedErrors(W,b,coef0,coefficients,thresholds)
+% Locate all threshold crossings along each horizontal line. Integrating
+% over the combined exact and predicted cuts resolves narrow error bands.
+ny = 512;
+nx = 24;
+ns = 4000;
+[y,wy] = rule(ny);
+[qx,qw] = rule(nx);
+xs = linspace(0,1,ns+1)';
+zz = reshape(evaluate(repmat(xs,ny,1),repelem(y,ns+1),W,b,coef0),ns+1,ny);
+rows = zeros(numel(thresholds),6);
+for k = 1:numel(thresholds)
+    t=thresholds(k); high=zz>=t;
+    [is,iy]=find(diff(high,1,1));
+    counts=accumarray(iy,1,[ny,1]);
+    lo=xs(is); hi=xs(is+1); yy=y(iy);
+    fpos=high(sub2ind(size(high),is,iy));
+    for iter=1:14
+        mid=.5*(lo+hi);
+        val=evaluate(mid,yy,W,b,coef0);
+        L=(val>=t)==fpos;
+        lo(L)=mid(L); hi(~L)=mid(~L);
+    end
+    root=.5*(lo+hi);
+    left=zeros(numel(root)+10*ny,1); right=left; ref=left; group=left; row=left;
+    j=0; ii=0;
+    for ip=1:ny
+        cur=root(ii+1:ii+counts(ip)); ii=ii+counts(ip);
+        cuts=sort([(0:10)'/10;cur]);
+        c=.5*(cuts(1:end-1)+cuts(2:end)); idx=j+(1:numel(c));
+        left(idx)=cuts(1:end-1); right(idx)=cuts(2:end); row(idx)=ip;
+        ref(idx)=double(mod(floor(10*c),2)==0);
+        group(idx)=mod(double(high(1,ip))+sum(c>cur',2),2);
+        j=j+numel(c);
+    end
+    len=right-left;
+    wi=wy(row).*len; den=sum(wi.*ref);
+    assert(abs(den-0.5)<1e-10);
+    missed = sum(wi(group~=ref));
+    xx = reshape(qx*len'+left',[],1);
+    yy = repelem(y(row),nx);
+    w = reshape(qw*wi',[],1);
+    high = repelem(logical(group),nx);
+    truth = repelem(ref,nx);
+    v = evaluate(xx,yy,W,b,[coef0, reshape(coefficients(:,k),[],2)]);
+    split = v(:,2);
+    split(high) = v(high,3);
+    initRel = sqrt(w'*((v(:,1)-truth).^2)/den);
+    refitRel = sqrt(sum(w.*(split-truth).^2)/den);
+    rows(k,:) = [t,initRel,missed,refitRel,min(counts),max(counts)];
+end
+summary = array2table(rows,'VariableNames', ...
+    {'threshold','initRel','misArea','refitRel','minRoots','maxRoots'});
+end
 
-Ai = W(2, :) .* diff1_atv1(pti * W + b) + atv1(pti * W + b);
-Ai = blkdiag(Ai(Ii1, :), Ai(Ii2, :));
-Fi = [rhs(pti(Ii1, :)); rhs(pti(Ii2, :))];
+function output = evaluate(x,y,W,b,coef)
+% Evaluate in blocks to avoid forming the full scan-by-feature matrix.
+output = zeros(numel(x),size(coef,2));
+for j=1:4096:numel(x)
+    i=j:min(j+4095,numel(x));
+    output(i,:) = exp(-([x(i),y(i)]*W+b).^2./2)*coef;
+end
+end
 
-Ab = atv1(ptb * W + b);
-Ab = blkdiag(Ab(Ib1, :), Ab(Ib2, :));
-Fb = [solu(ptb(Ib1, :)); solu(ptb(Ib2, :))];
-
-A = [Ai; eta0 * Ab];
-F = [Fi; eta0 * Fb];
-
-Ur = agrann.solve_output_layer(A, F);
-
-V = - U_plt;
-V(Ip1) = V(Ip1) + V_plt(Ip1, :) * Ur(1 : m);
-V(Ip2) = V(Ip2) + V_plt(Ip2, :) * Ur(m + 1: 2 * m);
-
-subplot(1, 3, 3)
-Draw2D_single(pttx, ptty, V + U_plt);
-
-V = - U_err;
-V(Ie1) = V(Ie1) + V_err(Ie1, :) * Ur(1 : m);
-V(Ie2) = V(Ie2) + V_err(Ie2, :) * Ur(m + 1: 2 * m);
-
-err_L2_rel = sqrt(err_wt' * V .^ 2 / (err_wt' * U_err .^ 2));
-fprintf('L2_relative_error = %e\n', err_L2_rel);  
+function [x,w]=rule(n)
+j=(1:n-1)'; d=j./sqrt(4*j.^2-1);
+[V,D]=eig(diag(d,1)+diag(d,-1),'vector');
+[x,p]=sort((D+1)/2); w=(V(1,p)').^2;
 end

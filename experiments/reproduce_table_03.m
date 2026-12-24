@@ -5,7 +5,8 @@ project_root = fileparts(fileparts(mfilename("fullpath")));
 addpath(project_root, "-begin");
 startup();
 directory = fullfile(project_root, "experiments", "example1_poisson", "case2");
+before = path;
 addpath(directory, "-begin");
-cleanup = onCleanup(@() rmpath(directory)); %#ok<NASGU>
+cleanup = onCleanup(@() path(before)); %#ok<NASGU>
 run(fullfile(directory, "case2.m"));
 end

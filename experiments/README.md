@@ -1,15 +1,13 @@
 # Experiments
 
-The subdirectories correspond directly to the four numerical examples in the
-paper. Use `run_experiment` from the repository root so only the selected
-experiment directory is added to the MATLAB path. Problem definitions are
-implemented in `src/+agrann/+problems`; experiment folders keep only
-experiment-specific drivers and visualization helpers.
+Run `startup` at the project root and use `run_experiment` or
+`reproduce_table`. The [reproduction guide](../docs/reproduction.md)
+maps each revised table and figure to a command.
 
-For efficiency, the growth procedure is implemented separately for each
-example rather than through a single generic growth program. The shared `src`
-package supplies common numerical components, and each experiment keeps its own
-optimized assembly and growth logic.
-
-The `reproduce_figure_*.m` files provide paper-numbered entry points.
-`run_all.m` executes every numerical entry point and is intentionally expensive.
+The original folder names remain stable for existing scripts. In the
+revision the polyharmonic problem is Example 2. The advection–reaction,
+Burgers and Allen–Cahn drivers are now Examples 3, 4 and 5. The
+`revised` directory contains the polyharmonic problem, the two new
+Poisson geometries, paired sweeps, multiple-seed studies and timings.
+The dispatcher adds the chosen directory temporarily so local plotting
+and assembly helpers from different experiments remain isolated.

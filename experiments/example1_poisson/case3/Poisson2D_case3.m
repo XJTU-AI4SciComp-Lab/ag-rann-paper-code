@@ -1,7 +1,7 @@
-function Poisson2D_case3
+function [res, err_L2_rel, pruned] = Poisson2D_case3
 
 if nargin < 1
-    num_inter = 300; 
+    num_inter = 300;
     num_bound = 3000;
     num_neuron = 200 * [3 2 1 1 1 1 1];
     num_neuron_add = 1500;
@@ -12,7 +12,7 @@ if nargin < 1
     scale1 = 1;
     scale2 = 1;
     grad_random = 10;
-end    
+end
 
 rng(1);
 
@@ -29,7 +29,7 @@ warning off
 
 tic
 
-ni = num_inter; 
+ni = num_inter;
 nb = num_bound;
 m = num_neuron;
 m_add = num_neuron_add;
@@ -41,9 +41,9 @@ res = zeros(3, length(m));
 % atv1 = @(x)tanh(x);
 % diff2_atv1 = @(x) - 2 * tanh(x) .* (1 - tanh(x) .^ 2);
 
-[atv0, diff1_atv0, diff2_atv0] = agrann.wavelet_basis(0);
+atv0 = agrann.wavelet_basis(0);
 [atv1, diff1_atv1, diff2_atv1] = agrann.wavelet_basis(0);
-[atv2, diff1_atv2, diff2_atv2] = agrann.wavelet_basis(0);
+atv2 = agrann.wavelet_basis(0);
 
 [err_pt, err_wt] = agrann.gauss_legendre_2d(100, left, right, left, right);
 
@@ -52,7 +52,7 @@ ni = size(pti, 1);
 
 T = 1 / Fs;
 [tx, ty] = meshgrid(left : T : right);
-L = length(left : T : right); 
+L = length(left : T : right);
 
 P_rhs = abs(fft2(reshape(rhs([tx(:) ty(:)]), L, L)));
 P_rhs = P_rhs(1 : (L + 1) / 2, 1 : (L + 1) / 2);
@@ -65,8 +65,8 @@ D2X = - sum(Wf .^ 2, 1) .* diff2_atv1([tx(:) - (left + right) / 2, ty(:) - (left
 P_weight = abs(fft2(reshape(D2X, L, L, pw ^ 2)));
 P_weight = P_weight(1 : ((L + 1) / 2), 1 : ((L + 1) / 2), :);
 
-[~, maxrhs] = max(P_rhs, [], "all"); 
-[~, maxPwt] = max(P_weight, [], [1, 2], 'linear'); 
+[~, maxrhs] = max(P_rhs, [], "all");
+[~, maxPwt] = max(P_weight, [], [1, 2], 'linear');
 maxPwt = reshape(maxPwt, 1, pw ^ 2) - (0 : pw ^ 2 - 1) * ((L + 1) / 2) ^ 2;
 maxPwt = [maxPwt - floor(maxPwt / ((L + 1) / 2)) * ((L + 1) / 2); floor(maxPwt / ((L + 1) / 2)) + 1];
 maxrhs = [maxrhs - floor(maxrhs / ((L + 1) / 2)) * ((L + 1) / 2); floor(maxrhs / ((L + 1) / 2)) + 1];
@@ -79,13 +79,14 @@ fprintf('r = (%.6f, %.6f)\n', r(1), r(2))
 % % % for i = 1 : pw
 % % %     nexttile
 % % %     hold on
-% % %     plot(fs(1:d), P_weight(1:d, i), LineWidth=2) 
+% % %     plot(fs(1:d), P_weight(1:d, i), LineWidth=2)
 % % %     scatter(fs(maxPwt(i)), P_weight(maxPwt(i), i), 'filled')
 % % %     title(['r = ', num2str(Wf(i))])
 % % %     % xlabel("f (Hz)")
 % % %     % ylabel("|P(f)|")
 % % % end
 
+clear D2X P_weight
 W = [unifrnd(-r(1), r(1), 1, m(1)); unifrnd(-r(2), r(2), 1, m(1))];
 b = unifrnd(left, right, 2, m(1));
 b = - sum(b .* W, 1);
@@ -104,7 +105,7 @@ F = [Fi; eta0 * Fb];
 Ur = agrann.solve_output_layer(A, F);
 
 err_L2_rel = sqrt(err_wt' * (atv1(err_pt * W + b) * Ur - U_err) .^ 2 / (err_wt' * U_err .^ 2));
-fprintf('L2_relative_error = %e\n', err_L2_rel);    
+fprintf('L2_relative_error = %e\n', err_L2_rel);
 res(1:2, 1) = r;
 res(3, 1) = err_L2_rel;
 
@@ -114,7 +115,7 @@ P_lhs = abs(Y_lhs);
 P_lhs = P_lhs(1 : (L + 1) / 2, 1 : (L + 1) / 2);
 
 for i = 2 : length(m)
-    [~, maxrhs] = max(abs(P_lhs - P_rhs), [], "all"); 
+    [~, maxrhs] = max(abs(P_lhs - P_rhs), [], "all");
     maxrhs = [maxrhs - floor(maxrhs / ((L + 1) / 2)) * ((L + 1) / 2); floor(maxrhs / ((L + 1) / 2)) + 1];
     I = [find(maxPwt(1, :) > maxrhs(1) & maxPwt(2, :) > maxrhs(2)) pw ^ 2];
     [~, r] = min(sum(maxPwt(:, I) .^ 2, 1));
@@ -128,16 +129,16 @@ for i = 2 : length(m)
     b = [b, b_add];
 
     Ai = [Ai, - sum(W_add .^ 2, 1) .* diff2_atv1(pti * W_add + b_add)];
-    
+
     Ab = [Ab, atv1(ptb * W_add + b_add)];
-    
+
     A = [Ai; eta0 * Ab];
     F = [Fi; eta0 * Fb];
-    
+
     Ur = agrann.solve_output_layer(A, F);
-    
+
     err_L2_rel = sqrt(err_wt' * (atv1(err_pt * W + b) * Ur - U_err) .^ 2 / (err_wt' * U_err .^ 2));
-    fprintf('L2_relative_error = %e\n', err_L2_rel);  
+    fprintf('L2_relative_error = %e\n', err_L2_rel);
     res(1:2, i) = r;
     res(3, i) = err_L2_rel;
 
@@ -145,7 +146,7 @@ for i = 2 : length(m)
     Y_lhs = fft2(X_lhs);
     P_lhs = abs(Y_lhs);
     P_lhs = P_lhs(1 : (L + 1) / 2, 1 : (L + 1) / 2);
-    
+
 end
 
 for i = 1 : length(m)
@@ -174,8 +175,12 @@ agrann.visualization.draw_2d(X, Y, abs(V - solu([X(:) Y(:)])));
 
 I2 = find(Ur == 0);
 m2 = size(I2, 1);
+pruned = m2;
 fprintf('m2 = %d\n', m2);
 
+metrics = table(cumsum(m(:)),res(1,:)',res(2,:)',res(3,:)', ...
+    'VariableNames',{'m1','r1','r2','relative_L2'});
+writetable(metrics, agrann.result_file('example1_poisson_case3','table06.csv'));
 m = sum(m);
 if m2 < m_add
     I2 = [I2; (m + 1 : m + m_add - m2)'];
@@ -201,9 +206,10 @@ else
     grad = unifrnd(-grad_random, grad_random, 2, m2);
 end
 
+lap = -(Ai*Ur);
+clear Ai
 V_atv1 = atv1(pti * W + b);
 V_err1 = atv1(err_pt * W + b);
-V_diff2_atv1 = sum(W .^ 2, 1) .* diff2_atv1(pti * W + b);
 
 G = scale1 * sqrt(sum(grad .^ 2, 1));
 V = (V_atv1(I, :) * Ur)';
@@ -211,35 +217,17 @@ V = (V_atv1(I, :) * Ur)';
 grad = scale2 * grad;
 
 
-V_diff1_atv1_0 = diff1_atv1(pti * W + b);
-V_diff1_atv1_1 = W(1, :) .* V_diff1_atv1_0;
-V_diff1_atv1_2 = W(2, :) .* V_diff1_atv1_0;
+% Contract the first-layer derivatives before building the grown system.
+ui = V_atv1*Ur;
+ub = Ab*Ur;
+clear V_atv1 Ab
+D = diff1_atv1(pti*W+b);
+dx = (W(1,:).*D)*Ur;
+dy = (W(2,:).*D)*Ur;
+clear D
+A = agrann.poisson_layer_system(A,pti,ptb,eta0,pti(I,:),I2,grad,G,V, ...
+    ui,ub,dx,dy,lap,true);
 
-V_atv0_1 = atv0(grad(1, :) .* (pti(:, 1) - pti(I, 1)'));
-V_atv0_2 = atv0(grad(2, :) .* (pti(:, 2) - pti(I, 2)'));
-
-V_atv2_0 = V_atv1 * Ur * G - V .* G;
-V_diff1_atv2_0 = diff1_atv2(V_atv2_0) .* G;
-
-V_err2 = atv2(V_err1 * Ur * G - V .* G);
-
-Ai(:, I2) = ...
-    - V_atv0_1 .* V_atv0_2 .* ... 
-        (diff2_atv2(V_atv2_0) .* G .^ 2 .* ((V_diff1_atv1_1 * Ur) .^ 2 + (V_diff1_atv1_2 * Ur) .^ 2) + V_diff1_atv2_0 .* (V_diff2_atv1 * Ur)) - ...
-      2 * V_diff1_atv2_0 .* (grad(1, :) .* diff1_atv0(grad(1, :) .* (pti(:, 1) - pti(I, 1)')) .* V_atv0_2 .* (V_diff1_atv1_1 * Ur) + ...
-                             V_atv0_1 .* grad(2, :) .* diff1_atv0(grad(2, :) .* (pti(:, 2) - pti(I, 2)')) .* (V_diff1_atv1_2 * Ur)) - ...
-      atv2(V_atv2_0) .* (grad(1, :) .^ 2 .* diff2_atv0(grad(1, :) .* (pti(:, 1) - pti(I, 1)')) .* V_atv0_2 + ...
-                         V_atv0_1 .* grad(2, :) .^ 2 .* diff2_atv0(grad(2, :) .* (pti(:, 2) - pti(I, 2)')));
-
-Ab(:, I2) = atv0(grad(1, :) .* (ptb(:, 1) - pti(I, 1)')) .* atv0(grad(2, :) .* (ptb(:, 2) - pti(I, 2)')) .* atv2(atv1(ptb * W + b) * Ur * G - V .* G);
-
-% agrann.visualization.plot_poisson_growth_basis(grad, X, Y, pti, I, W, b, Ur, V, G, atv0, atv1, atv2);
-
-% Ai(I, :) = eta1 * Ai(I, :);
-% Fi(I) = eta1 * Fi(I);
-
-A = [Ai; eta0 * Ab];
-F = [Fi; eta0 * Fb];
 
 Ur_old = Ur;
 
@@ -247,6 +235,8 @@ Ur_old = Ur;
 
 Ur = agrann.solve_output_layer(A, F);
 
+clear A
+V_err2 = atv2(V_err1 * Ur_old * G - V .* G);
 err_point = V_err1(:, I1) * Ur(I1) + atv0(grad(1, :) .* (err_pt(:, 1) - pti(I, 1)')) .* atv0(grad(2, :) .* (err_pt(:, 2) - pti(I, 2)')) .* V_err2 * Ur(I2) - U_err;
 err_L2_rel = sqrt(err_wt' * err_point .^ 2 / (err_wt' * U_err .^ 2));
 err_Linf_rel = max(abs(err_point)) / max(abs(U_err));
@@ -263,6 +253,7 @@ subplot(1, 4, 4)
 agrann.visualization.draw_2d(X, Y, abs(V - solu([X(:) Y(:)])))
 
 print(agrann.figure_file('ex1_case3.eps'), '-depsc2')
+writetable(table(pruned,err_L2_rel), agrann.result_file('example1_poisson_case3','layer_growth.csv'));
 
 toc
 

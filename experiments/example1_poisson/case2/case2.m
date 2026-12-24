@@ -13,6 +13,8 @@ for i = 1 : 3
 end
 
 save(agrann.result_file('example1_poisson_case2', 'case2.mat'), 'result')
+metrics = array2table(result,'VariableNames',{'m1','initial','pruned','m2','e1','e2','e3','e4'});
+writetable(metrics, agrann.result_file('example1_poisson_case2','table03.csv'));
 
 for i = 1 : 3
     for j = 1 : 3

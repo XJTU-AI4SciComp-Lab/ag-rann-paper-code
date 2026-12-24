@@ -57,8 +57,8 @@ results:
 
 ## Output locations
 
-- generated MAT files: `results/<experiment>/`;
-- generated EPS files: `figures/generated/`;
+- generated MAT and CSV files: `results/<experiment>/`;
+- generated EPS and PDF files: `figures/generated/`;
 - Allen-Cahn reference input: `data/allen_cahn/AC_cosine.mat`;
 - small reference results: `results/reference/`;
 - reference figures: `figures/reference/`.

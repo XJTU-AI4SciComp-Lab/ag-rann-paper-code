@@ -2,9 +2,9 @@ function [z, V] = AllenCahn(ind)
 
 if nargin < 1
     ind = 1;
-end    
+end
 
-num_inter = 300; 
+num_inter = 300;
 num_bound = 1000;
 num_neuron = 3000;
 r_neuron = [5 70];
@@ -13,7 +13,7 @@ penalty_bound = 10;
 num_neuron_add = 1500;
 grad_random = 2;
 max_it = [0, 15, 0, 5];
-solu = @(x)agrann.problems.allen_cahn_initial_profile(x); 
+solu = @(x)agrann.problems.allen_cahn_initial_profile(x);
 E = 1e-4;
 K = 5;
 
@@ -30,7 +30,7 @@ warning off
 
 tic
 
-ni = num_inter; 
+ni = num_inter;
 nb = num_bound;
 m = num_neuron;
 m_add = num_neuron_add;
@@ -141,10 +141,7 @@ I1(ismember(I1, I2)) = [];
 ni = size(pti, 1);
 [~, I] = sort(abs(A(1 : ni, :) * Ur - F(1 : ni)));
 I = I(end - m2 + 1:end);
-scatter(pti(I, 1), pti(I, 2), 20, 'red')
-set(gca,'FontSize',10,'FontWeight','bold','linewidth',1)
-axis square
-axis([0, 1, -1, 1])
+clear A F Ai
 
 if grad_random == 0
     grad = [repmat(W(1, :), m2, 1) .* diff1_atv1(pti(I, :) * W + b) * Ur ...
@@ -164,7 +161,8 @@ Ab3(:, I2) = atv0(grad(1, :) .* (ptb2(:, 1) - pti(I, 1)')) .* (grad(2, :) .* dif
              atv0(grad(1, :) .* (ptb3(:, 1) - pti(I, 1)')) .* (grad(2, :) .* diff1_atv0(grad(2, :) .* (ptb3(:, 2) - pti(I, 2)'))) .* atv2(atv1(ptb3 * W + b) * Ur * G - V .* G) - ...
                 atv0(grad(1, :) .* (ptb3(:, 1) - pti(I, 1)')) .* atv0(grad(2, :) .* (ptb3(:, 2) - pti(I, 2)')) .* diff1_atv2(atv1(ptb3 * W + b) * Ur * G - V .* G) .* G .* (W(2, :) .* diff1_atv1(ptb3 * W + b) * Ur);
 
-Ur_new = [Ur; zeros(m - size(Ai, 2), 1)];
+Ur_new = [Ur; zeros(m - numel(Ur), 1)];
+Ai = zeros(size(pti,1),m);
 
 V_diff1_atv1_0 = diff1_atv1(pti * W + b);
 V_diff1_atv1_1 = W(1, :) .* V_diff1_atv1_0;
@@ -186,6 +184,7 @@ V_diff1_atv2_2 = V_diff1_atv2_0 .* (V_diff1_atv1_2 * Ur);
 V_diff2_atv2_0 = diff2_atv2(V_atv2_0) .* G .^ 2;
 V_diff2_atv2_2 = V_diff2_atv2_0 .* (V_diff1_atv1_2 * Ur) .^ 2 + V_diff1_atv2_0 .* (V_diff2_atv1_2 * Ur);
 
+clear V_diff1_atv1_0 V_diff2_atv1_0 V_diff1_atv1_2 V_atv2_0 V_diff1_atv2_0 V_diff2_atv2_0
 V_err0_1 = atv0(grad(1, :) .* (err_pt(:, 1) - pti(I, 1)'));
 V_err0_2 = atv0(grad(2, :) .* (err_pt(:, 2) - pti(I, 2)'));
 V_err2 = atv2(V_err1 * Ur * G - V .* G);
@@ -203,12 +202,13 @@ for i = 1 : max_it(3)
     F = [Fi0; eta0 * Fb1; Fb2; Fb3];
 
     Ur_new = agrann.solve_output_layer(A, F);
+    clear A F
 
     err_point = V_err1(:, I1) * Ur_new(I1) + V_err0_1 .* V_err0_2 .* V_err2 * Ur_new(I2) - U_err;
     err_L2_rel = sqrt(sum(err_point .^ 2) / sum(U_err .^ 2));
     err_Linf_rel = max(abs(err_point)) / max(abs(U_err));
 
-    fprintf('L2_relative_error = %e, ', err_L2_rel);    
+    fprintf('L2_relative_error = %e, ', err_L2_rel);
     fprintf('Linf_relative_error = %e\n', err_Linf_rel);
 
     z(num) = err_L2_rel;
@@ -229,22 +229,20 @@ for i = 1 : max_it(4)
     F = [Fi; eta0 * Fb1; Fb2; Fb3];
 
     Ur_new = agrann.solve_output_layer(A, F);
+    clear A F
 
     err_point = V_err1(:, I1) * Ur_new(I1) + V_err0_1 .* V_err0_2 .* V_err2 * Ur_new(I2) - U_err;
     err_L2_rel = sqrt(sum(err_point .^ 2) / sum(U_err .^ 2));
     err_Linf_rel = max(abs(err_point)) / max(abs(U_err));
 
-    fprintf('L2_relative_error = %e, ', err_L2_rel);    
+    fprintf('L2_relative_error = %e, ', err_L2_rel);
     fprintf('Linf_relative_error = %e\n', err_Linf_rel);
 
     z(num) = err_L2_rel;
     num = num + 1;
 end
 
-V = atv1([T(:) X(:)] * W(:, I1) + b(:, I1)) * Ur_new(I1) + ...
-    atv0(grad(1, :) .* (T(:) - pti(I, 1)')) .* atv0(grad(2, :) .* (X(:) - pti(I, 2)')) .* atv2(atv1([T(:) X(:)]  * W + b) * Ur * G - V .* G) * Ur_new(I2);
-
-
+% Evaluate the last iterate using the same features as the error calculation.
+V = V_err1(:,I1)*Ur_new(I1) + (V_err0_1.*V_err0_2.*V_err2)*Ur_new(I2);
 toc
-
 end

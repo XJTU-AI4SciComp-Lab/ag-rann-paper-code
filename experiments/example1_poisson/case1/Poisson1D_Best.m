@@ -1,7 +1,7 @@
-function Poisson1D_Best
+function err_L2_rel = Poisson1D_Best
 
 if nargin < 1
-    num_inter = 2000; 
+    num_inter = 2000;
     num_neuron = 500;
     r_neuron = 200;
     penalty_bound_init = 1;
@@ -24,7 +24,7 @@ warning off
 
 tic
 
-ni = num_inter; 
+ni = num_inter;
 m = num_neuron;
 r = r_neuron;
 eta0 = penalty_bound_init;
@@ -60,11 +60,11 @@ F = [Fi; eta0 * Fb];
 Ur = agrann.solve_output_layer(A, F);
 
 err_L2_rel = sqrt(err_wt' * (atv1(err_pt * W + b) * Ur - U_err) .^ 2 / (err_wt' * U_err .^ 2));
-fprintf('L2_relative_error = %e\n', err_L2_rel);   
+fprintf('L2_relative_error = %e\n', err_L2_rel);
 
 T = 1 / Fs;
 t = (left : T : right)';
-L = length(t); 
+L = length(t);
 fs = Fs * (0 : (L / 2)) / L;
 
 X = atv1(t * W + b) * Ur;
@@ -104,12 +104,12 @@ set(gca,'FontSize',10,'FontWeight','bold','linewidth',1)
 title("absolute error", FontSize=12)
 
 subplot(3, 3, 4)
-plot(fs(1:d), P(1:d)) 
+plot(fs(1:d), P(1:d))
 set(gca,'FontSize',10,'FontWeight','bold','linewidth',1)
 title("numerical solution", FontSize=12)
 
 subplot(3, 3, 5)
-plot(fs(1:d), P_real(1:d)) 
+plot(fs(1:d), P_real(1:d))
 set(gca,'FontSize',10,'FontWeight','bold','linewidth',1)
 title("exact solution", FontSize=12)
 
@@ -119,17 +119,17 @@ set(gca,'FontSize',10,'FontWeight','bold','linewidth',1)
 title("absolute error", FontSize=12)
 
 subplot(3, 3, 7)
-plot(fs(1:d), P_lhs(1:d)) 
+plot(fs(1:d), P_lhs(1:d))
 set(gca,'FontSize',10,'FontWeight','bold','linewidth',1)
 title("left-hand-side", FontSize=12)
 
 subplot(3, 3, 8)
-plot(fs(1:d), P_rhs(1:d)) 
+plot(fs(1:d), P_rhs(1:d))
 set(gca,'FontSize',10,'FontWeight','bold','linewidth',1)
 title("right-hand-side", FontSize=12)
 
 subplot(3, 3, 9)
-plot(fs(1:d), abs(P_lhs(1:d) - P_rhs(1:d))) 
+plot(fs(1:d), abs(P_lhs(1:d) - P_rhs(1:d)))
 set(gca,'FontSize',10,'FontWeight','bold','linewidth',1)
 title("residual", FontSize=12)
 

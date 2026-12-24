@@ -3,9 +3,9 @@ function Poisson2D_case2_plot(local, grad_random)
 if nargin < 1
     local = 1;
     grad_random = 10;
-end    
+end
 
-num_inter = 300; 
+num_inter = 300;
 num_bound = 3000;
 num_neuron = 2000;
 r_neuron = 15;
@@ -29,7 +29,7 @@ warning off
 
 tic
 
-ni = num_inter; 
+ni = num_inter;
 nb = num_bound;
 m = num_neuron;
 m_add = num_neuron_add;
@@ -42,11 +42,13 @@ diff1_atv1 = @(x) 1 - tanh(x) .^ 2;
 diff2_atv1 = @(x) - 2 * tanh(x) .* (1 - tanh(x) .^ 2);
 
 % [atv1, diff1_atv1, diff2_atv1] = agrann.wavelet_basis(0);
-[atv0, diff1_atv0, diff2_atv0] = agrann.wavelet_basis(0);
+% The nonlocal model removes the spatial factor while retaining the
+% Gaussian applied to the provisional solution (Table 3, first variant).
+atv2 = agrann.wavelet_basis(0);
 if local == 0
-    [atv2, diff1_atv2, diff2_atv2] = agrann.wavelet_basis(-1);
+    atv0 = agrann.wavelet_basis(-1);
 else
-    [atv2, diff1_atv2, diff2_atv2] = agrann.wavelet_basis(0);
+    atv0 = agrann.wavelet_basis(0);
 end
 
 [err_pt, err_wt] = agrann.gauss_legendre_2d(100, left, right, left, right);
@@ -65,6 +67,7 @@ U_err = solu(err_pt);
 V_err1 = atv1(err_pt * W + b);
 
 Ai = - V_diff2_atv1;
+clear V_diff2_atv1
 Fi = rhs(pti);
 
 Ab = atv1(ptb * W + b);
@@ -79,7 +82,7 @@ err_point = V_err1 * Ur - U_err;
 err_L2_rel = sqrt(err_wt' * err_point .^ 2 / (err_wt' * U_err .^ 2));
 err_Linf_rel = max(abs(err_point)) / max(abs(U_err));
 
-fprintf('L2_relative_error = %e, ', err_L2_rel);    
+fprintf('L2_relative_error = %e, ', err_L2_rel);
 fprintf('Linf_relative_error = %e\n', err_Linf_rel);
 
 X = reshape(err_pt(:, 1), 100, 100);
@@ -134,36 +137,20 @@ G = sqrt(sum(grad .^ 2, 1));
 V = (V_atv1(I, :) * Ur)';
 
 grad = scale2 * grad;
+lap = -(Ai*Ur);
+clear Ai
 
-V_diff1_atv1_0 = diff1_atv1(pti * W + b);
-V_diff1_atv1_1 = W(1, :) .* V_diff1_atv1_0;
-V_diff1_atv1_2 = W(2, :) .* V_diff1_atv1_0;
+% Contract the first-layer derivatives before building the grown system.
+ui = V_atv1*Ur;
+ub = Ab*Ur;
+clear V_atv1 Ab
+D = diff1_atv1(pti*W+b);
+dx = (W(1,:).*D)*Ur;
+dy = (W(2,:).*D)*Ur;
+clear D
+A = agrann.poisson_layer_system(A,pti,ptb,eta0,pti(I,:),I2,grad,G,V, ...
+    ui,ub,dx,dy,lap,local);
 
-V_atv0_1 = atv0(grad(1, :) .* (pti(:, 1) - pti(I, 1)'));
-V_atv0_2 = atv0(grad(2, :) .* (pti(:, 2) - pti(I, 2)'));
-
-V_atv2_0 = V_atv1 * Ur * G - V .* G;
-V_diff1_atv2_0 = diff1_atv2(V_atv2_0) .* G;
-
-V_err2 = atv2(V_err1 * Ur * G - V .* G);
-
-Ai(:, I2) = ...
-    - V_atv0_1 .* V_atv0_2 .* ... 
-        (diff2_atv2(V_atv2_0) .* G .^ 2 .* ((V_diff1_atv1_1 * Ur) .^ 2 + (V_diff1_atv1_2 * Ur) .^ 2) + V_diff1_atv2_0 .* (V_diff2_atv1 * Ur)) - ...
-      2 * V_diff1_atv2_0 .* (grad(1, :) .* diff1_atv0(grad(1, :) .* (pti(:, 1) - pti(I, 1)')) .* V_atv0_2 .* (V_diff1_atv1_1 * Ur) + ...
-                             V_atv0_1 .* grad(2, :) .* diff1_atv0(grad(2, :) .* (pti(:, 2) - pti(I, 2)')) .* (V_diff1_atv1_2 * Ur)) - ...
-      atv2(V_atv2_0) .* (grad(1, :) .^ 2 .* diff2_atv0(grad(1, :) .* (pti(:, 1) - pti(I, 1)')) .* V_atv0_2 + ...
-                         V_atv0_1 .* grad(2, :) .^ 2 .* diff2_atv0(grad(2, :) .* (pti(:, 2) - pti(I, 2)')));
-
-Ab(:, I2) = atv0(grad(1, :) .* (ptb(:, 1) - pti(I, 1)')) .* atv0(grad(2, :) .* (ptb(:, 2) - pti(I, 2)')) .* atv2(atv1(ptb * W + b) * Ur * G - V .* G);
-
-% agrann.visualization.plot_poisson_growth_basis(grad, X, Y, pti, I, W, b, Ur, V, G, atv0, atv1, atv2);
-
-% Ai(I, :) = eta1 * Ai(I, :);
-% Fi(I) = eta1 * Fi(I);
-
-A = [Ai; eta0 * Ab];
-F = [Fi; eta0 * Fb];
 
 Ur_old = Ur;
 
@@ -171,6 +158,8 @@ Ur_old = Ur;
 
 Ur = agrann.solve_output_layer(A, F);
 
+clear A
+V_err2 = atv2(V_err1 * Ur_old * G - V .* G);
 err_point = V_err1(:, I1) * Ur(I1) + atv0(grad(1, :) .* (err_pt(:, 1) - pti(I, 1)')) .* atv0(grad(2, :) .* (err_pt(:, 2) - pti(I, 2)')) .* V_err2 * Ur(I2) - U_err;
 err_L2_rel = sqrt(err_wt' * err_point .^ 2 / (err_wt' * U_err .^ 2));
 err_Linf_rel = max(abs(err_point)) / max(abs(U_err));
